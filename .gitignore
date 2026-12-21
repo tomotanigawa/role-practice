@@ -1,0 +1,16 @@
+# 録音・動画・絵・台本は入れない(子どもの声や名前が残るため)
+*.mp4
+*.mov
+*.m4a
+*.mp3
+*.wav
+*.aiff
+*.png
+*.jpg
+*.jpeg
+*.webp
+*.json
+out/
+examples/sample/
+__pycache__/
+.DS_Store
