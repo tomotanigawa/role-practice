@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><circle cx=%2250%22 cy=%2250%22 r=%2246%22 fill=%22%23e67800%22/><text x=%2250%22 y=%2268%22 font-size=%2254%22 text-anchor=%22middle%22 fill=%22white%22>ば</text></svg>">
+<title>じぶんのばん — 自分のセリフだけ練習</title>
+<meta name="description" content="会話の動画から、自分のセリフだけを取り出して練習。動画はこの端末の中だけで処理します。">
+<style>
+  :root {
+    --bg: #fbf8f1; --card: #fff; --ink: #2b2b2b; --sub: #7a7a7a; --line: #ece6d8;
+    --cue: #8c8c8c; --model: #2563eb; --you: #e67800; --you-bg: #fff3cd; --model-bg: #e6f0ff;
+    --r: 18px;
+    font-family: "Hiragino Maru Gothic ProN", "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); line-height: 1.6; }
+  main { max-width: 760px; margin: 0 auto; padding: 24px 18px 80px; }
+  h1 { font-size: 30px; margin: 8px 0 0; letter-spacing: .02em; }
+  h1 span { color: var(--you); }
+  .lead { color: var(--sub); margin: 4px 0 20px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 18px; margin: 14px 0; }
+  .step { display: flex; gap: 10px; align-items: baseline; margin: 0 0 10px; font-weight: 700; font-size: 18px; }
+  .step b { background: var(--ink); color: #fff; border-radius: 50%; width: 28px; height: 28px; display: inline-grid; place-items: center; font-size: 15px; flex: none; }
+  .drop { display: block; border: 2px dashed #d6ccb6; border-radius: var(--r); padding: 26px; text-align: center; cursor: pointer; color: var(--sub); }
+  .drop.over { border-color: var(--you); background: var(--you-bg); }
+  .drop strong { display: block; color: var(--ink); font-size: 18px; }
+  video { width: 100%; max-height: 300px; background: #000; border-radius: 12px; display: none; }
+  button { font: inherit; border: 0; border-radius: 999px; padding: 12px 22px; cursor: pointer; font-weight: 700; }
+  .primary { background: var(--ink); color: #fff; }
+  .primary:disabled { opacity: .35; cursor: default; }
+  .ghost { background: transparent; color: var(--sub); padding: 6px 10px; font-weight: 400; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .seg { display: inline-flex; background: #f1ece0; border-radius: 999px; padding: 3px; }
+  .seg label { padding: 6px 14px; border-radius: 999px; cursor: pointer; font-size: 14px; }
+  .seg input { display: none; }
+  .seg input:checked + span { background: #fff; box-shadow: 0 1px 3px #0002; }
+  .seg span { padding: 6px 14px; border-radius: 999px; display: inline-block; }
+  .bar { height: 8px; background: #eee6d6; border-radius: 9px; overflow: hidden; margin-top: 12px; display: none; }
+  .bar i { display: block; height: 100%; width: 0; background: var(--model); transition: width .2s; }
+  .note { font-size: 13px; color: var(--sub); margin-top: 8px; }
+  #lines { list-style: none; padding: 0; margin: 0; }
+  #lines li { display: flex; gap: 10px; align-items: center; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--line); margin: 8px 0; cursor: pointer; background: #fff; }
+  #lines li.mine { background: var(--you-bg); border-color: #f3c56b; }
+  #lines li .t { flex: 1; }
+  #lines li .who { font-size: 12px; font-weight: 700; color: #fff; background: var(--you); border-radius: 999px; padding: 2px 10px; visibility: hidden; flex: none; }
+  #lines li.mine .who { visibility: visible; }
+  #lines li .tm { font-size: 12px; color: var(--sub); width: 42px; flex: none; }
+  #lines li .acts { display: flex; gap: 2px; flex: none; }
+  #lines li .acts button { padding: 6px 8px; background: transparent; font-size: 16px; font-weight: 400; color: var(--sub); }
+  #lines li .pic { width: 44px; height: 30px; object-fit: cover; border-radius: 6px; display: none; }
+  #lines li.mine .pic.has { display: block; }
+  #lines li:not(.mine) .only-mine { display: none; }
+  .go { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .go button { padding: 18px 10px; border-radius: var(--r); font-size: 17px; }
+  .go small { display: block; font-weight: 400; font-size: 13px; opacity: .85; }
+  .go .a { background: var(--model); color: #fff; }
+  .go .b { background: var(--you); color: #fff; }
+  .seg small { color: var(--sub); font-size: 11px; }
+  @media (max-width: 600px) {
+    main { padding: 16px 12px 60px; }
+    #lines li { flex-wrap: wrap; row-gap: 2px; }
+    #lines li .t { order: 9; flex-basis: 100%; font-size: 17px; }
+    #lines li .acts { margin-left: auto; }
+    .go { grid-template-columns: 1fr; }
+  }
+  footer { color: var(--sub); font-size: 13px; text-align: center; margin-top: 30px; }
+
+  /* 練習画面 */
+  #stage { position: fixed; inset: 0; background: #fafafa; display: none; flex-direction: column; z-index: 10; transition: background .3s; }
+  #stage.cue { background: #fafafa; } #stage.model { background: var(--model-bg); } #stage.you { background: var(--you-bg); }
+  #stage .top { display: flex; justify-content: space-between; align-items: center; padding: 16px 20px; }
+  #stage .num { width: 56px; height: 56px; border-radius: 50%; background: var(--model); color: #fff; font-size: 28px; font-weight: 700; display: grid; place-items: center; }
+  #stage .tag { color: #fff; font-weight: 700; font-size: clamp(20px, 4vw, 34px); padding: 8px 26px; border-radius: 999px; background: var(--cue); }
+  #stage.model .tag { background: var(--model); } #stage.you .tag { background: var(--you); }
+  #stage .view { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 0; padding: 0 20px; overflow: hidden; }
+  #stage .view > * { max-width: 100%; max-height: 100%; border-radius: 22px; }
+  #stage .view img { background: #fff; padding: 10px; box-shadow: 0 4px 20px #0001; }
+  #stage.cue .view img { opacity: .45; }
+  #stage .view video { width: 100%; height: 100%; object-fit: contain; background: transparent; border-radius: 0; }
+  #stage .say { text-align: center; font-size: clamp(18px, 3.2vw, 30px); font-weight: 700; padding: 12px 20px 4px; min-height: 2.2em; font-family: "Arial Rounded MT Bold", "Hiragino Maru Gothic ProN", system-ui, sans-serif; }
+  #stage.cue .say { color: var(--sub); font-weight: 400; }
+  #stage.big .view { display: none; }
+  #stage.big .say { flex: 1; display: grid; place-items: center; font-size: clamp(30px, 6vw, 72px); line-height: 1.3; }
+  video.audio { max-height: 54px; }
+  #stage .wait { height: 10px; margin: 6px 20% 0; background: #0001; border-radius: 9px; overflow: hidden; visibility: hidden; }
+  #stage.you .wait { visibility: visible; }
+  #stage .wait i { display: block; height: 100%; background: var(--you); width: 100%; }
+  #stage .ctl { display: flex; justify-content: center; gap: 12px; padding: 14px 20px calc(14px + env(safe-area-inset-bottom)); }
+  #stage .ctl button { background: #fff; color: var(--ink); box-shadow: 0 1px 4px #0002; min-width: 64px; font-size: 18px; }
+  #stage .count { font-size: 14px; color: var(--sub); }
+</style>
+</head>
+<body>
+<main>
+  <h1>じぶんの<span>ばん</span></h1>
+  <p class="lead">会話の動画から、<b>自分のセリフだけ</b>を取り出して練習します。英語の発表会や劇のセリフ練習に。</p>
+
+  <section class="card">
+    <div class="step"><b>1</b>動画か録音をえらぶ</div>
+    <label class="drop" id="drop">
+      <strong>ここをタップ、またはファイルをドラッグ</strong>
+      mp4・mov・m4a・mp3 など
+      <input type="file" id="file" accept="video/*,audio/*" hidden>
+    </label>
+    <video id="video" playsinline controls></video>
+    <p class="note">🔒 動画はこの端末の中だけで処理します。どこにも送りません。</p>
+  </section>
+
+  <section class="card" id="sec2" hidden>
+    <div class="step"><b>2</b>セリフを文字にする</div>
+    <div class="row">
+      <div class="seg" role="radiogroup" aria-label="聞き取りの細かさ">
+        <label><input type="radio" name="model" value="onnx-community/whisper-base_timestamped"><span>はやい <small>80MB</small></span></label>
+        <label><input type="radio" name="model" value="onnx-community/whisper-small_timestamped"><span>ていねい <small>260MB</small></span></label>
+      </div>
+      <button class="primary" id="run">文字にする</button>
+    </div>
+    <div class="bar" id="bar"><i></i></div>
+    <p class="note" id="status">はじめての時だけ、聞き取りのデータをダウンロードします（2回目からはすぐ）。</p>
+  </section>
+
+  <section class="card" id="sec3" hidden>
+    <div class="step"><b>3</b>自分のセリフをタップ</div>
+    <p class="note" style="margin-top:-6px">オレンジになったセリフが練習の対象です。▶で聞く、✎で文字を直す、⤒で上の行とつなげる、🖼で絵をつけます（字が読めない子に）。</p>
+    <ul id="lines"></ul>
+  </section>
+
+  <section class="card" id="sec4" hidden>
+    <div class="step"><b>4</b>練習する</div>
+    <div class="go">
+      <button class="a" id="goPractice">ひとつずつ<small>きいてね → おてほん → じぶんのばん</small></button>
+      <button class="b" id="goMuted">通しで<small>自分のところだけ音が消える</small></button>
+    </div>
+  </section>
+
+  <footer>じぶんのばん · サーバーなし・登録なし・無料</footer>
+</main>
+
+<div id="stage">
+  <div class="top"><div class="num" id="sNum">1</div><div class="count" id="sCount"></div><div class="tag" id="sTag">きいてね</div></div>
+  <div class="view" id="sView"></div>
+  <div class="say" id="sSay"></div>
+  <div class="wait"><i id="sWait"></i></div>
+  <div class="ctl">
+    <button id="cPrev" aria-label="まえ">◀</button>
+    <button id="cAgain" aria-label="もう一回">↻</button>
+    <button id="cNext" aria-label="つぎ">▶</button>
+    <button id="cClose" aria-label="おわる">✕</button>
+  </div>
+</div>
+<input type="file" id="picFile" accept="image/*" hidden>
+<script type="module" src="app.js"></script>
+</body>
+</html>
