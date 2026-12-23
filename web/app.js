@@ -147,7 +147,7 @@ function showLines() {
       if (a === "play") { const [s, en] = ranges()[i]; playRange(s, en, { cancel: false }); }
       if (a === "edit") editLine(i);
       if (a === "merge") mergeUp(i);
-      if (a === "pic") pickPic(i);
+      if (a === "pic") { if (!l.mine) { l.mine = true; save(); showLines(); } pickPic(i); }
     });
     ul.appendChild(li);
   });
