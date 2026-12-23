@@ -87,6 +87,7 @@
   video.audio { max-height: 54px; }
   #stage .wait { height: 10px; margin: 6px 20% 0; background: #0001; border-radius: 9px; overflow: hidden; visibility: hidden; }
   #stage.you .wait { visibility: visible; }
+  #stage[data-mode="muted"] .wait { visibility: hidden; }
   #stage .wait i { display: block; height: 100%; background: var(--you); width: 100%; }
   #stage .ctl { display: flex; justify-content: center; gap: 12px; padding: 14px 20px calc(14px + env(safe-area-inset-bottom)); }
   #stage .ctl button { background: #fff; color: var(--ink); box-shadow: 0 1px 4px #0002; min-width: 64px; font-size: 18px; }

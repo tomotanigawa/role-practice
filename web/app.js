@@ -283,6 +283,7 @@ function paint(kind, n, total, text, pic) {
 
 function openStage(m) {
   mode = m;
+  stage.dataset.mode = m;   // 通しのときは待ち時間のバーを出さない
   video.controls = false;
   stage.style.display = "flex";
   document.body.style.overflow = "hidden";
