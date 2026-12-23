@@ -96,7 +96,7 @@
 <body>
 <main>
   <h1>じぶんの<span>ばん</span></h1>
-  <p class="lead">会話の動画から、<b>自分のセリフだけ</b>を取り出して練習します。英語の発表会や劇のセリフ練習に。</p>
+  <p class="lead">会話の動画から、<b>自分のセリフだけ</b>を取り出して練習します。英語の発表会や、劇・お遊戯会のセリフ練習に。</p>
 
   <section class="card">
     <div class="step"><b>1</b>動画か録音をえらぶ</div>
@@ -111,6 +111,13 @@
 
   <section class="card" id="sec2" hidden>
     <div class="step"><b>2</b>セリフを文字にする</div>
+    <div class="row" style="margin-bottom:10px">
+      <span class="note" style="margin:0">ことば</span>
+      <div class="seg" role="radiogroup" aria-label="ことば">
+        <label><input type="radio" name="lang" value="en"><span>英語</span></label>
+        <label><input type="radio" name="lang" value="ja"><span>日本語</span></label>
+      </div>
+    </div>
     <div class="row">
       <div class="seg" role="radiogroup" aria-label="聞き取りの細かさ">
         <label><input type="radio" name="model" value="onnx-community/whisper-base_timestamped"><span>はやい <small>80MB</small></span></label>
@@ -124,7 +131,7 @@
 
   <section class="card" id="sec3" hidden>
     <div class="step"><b>3</b>自分のセリフをタップ</div>
-    <p class="note" style="margin-top:-6px">オレンジになったセリフが練習の対象です。▶で聞く、✎で文字を直す、⤒で上の行とつなげる、🖼で絵をつけます（字が読めない子に）。</p>
+    <p class="note" style="margin-top:-6px">オレンジになったセリフが練習の対象です。▶で聞く、✎で文字を直す（/ を入れるとそこで分けて練習）、⤒で上の行とつなげる、🖼で絵をつけます（字が読めない子に）。</p>
     <ul id="lines"></ul>
   </section>
 

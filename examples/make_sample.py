@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """見本の会話を macOS の say で作る(架空の会話・実在の人の声は使わない)。
 
-  python3 examples/make_sample.py
-  → examples/sample/sample.m4a と script.json (話し手・秒数入り)
+  python3 examples/make_sample.py          英語の見本
+  python3 examples/make_sample.py ja       日本語の見本
+  → examples/sample[_ja]/sample.m4a と script.json (話し手・秒数入り)
 """
-import json, os, subprocess, tempfile
+import json, os, subprocess, sys, tempfile
 
 HERE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "sample")
 VOICE = {"Teacher": "Daniel", "Mia": "Samantha", "Leo": "Karen"}
@@ -21,6 +22,19 @@ LINES = [
 ]
 GAP = 0.6
 
+VOICE_JA = {"せんせい": "Grandpa", "ハナ": "Kyoko", "ソラ": "Reed"}
+LINES_JA = [
+    ("せんせい", "みんなのなまえをおしえてください。"),
+    ("ハナ", "わたしはハナです。六さいです。"),
+    ("ソラ", "ぼくはソラです。ぼくも六さいです。"),
+    ("せんせい", "なにをつくりましたか。"),
+    ("ハナ", "かみで、みずにうかぶふねをつくりました。"),
+    ("せんせい", "なにがむずかしかったですか。"),
+    ("ソラ", "かどをおるのがむずかしかったです。"),
+    ("せんせい", "どこがすきですか。"),
+    ("ハナ", "おもっていたより、ずっとながくうかんでいました！"),
+]
+
 
 def dur(p):
     return float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration",
@@ -28,6 +42,10 @@ def dur(p):
 
 
 def main():
+    global HERE, VOICE, LINES
+    ja = len(sys.argv) > 1 and sys.argv[1] == "ja"
+    if ja:
+        HERE, VOICE, LINES = HERE + "_ja", VOICE_JA, LINES_JA
     os.makedirs(HERE, exist_ok=True)
     tmp = tempfile.mkdtemp()
     parts, lines, t = [], [], 0.5
@@ -40,7 +58,7 @@ def main():
     parts.append(head)
     for i, (sp, tx) in enumerate(LINES):
         aiff = os.path.join(tmp, f"{i}.aiff"); wav = aiff[:-5] + ".wav"
-        subprocess.run(["say", "-v", VOICE[sp], "-r", "150", "-o", aiff, tx], check=True)
+        subprocess.run(["say", "-v", VOICE[sp], "-r", "170" if ja else "150", "-o", aiff, tx], check=True)
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", aiff, "-ar", "48000", "-ac", "1", wav], check=True)
         d = dur(wav)
         lines.append({"speaker": sp, "text": tx, "start": round(t, 2), "end": round(t + d, 2)})
@@ -50,7 +68,7 @@ def main():
     out = os.path.join(HERE, "sample.m4a")
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", lst,
                     "-c:a", "aac", "-b:a", "128k", out], check=True)
-    json.dump({"title": "Our Paper Boat (sample)", "media": "sample.m4a", "lines": lines},
+    json.dump({"title": "かみのふね（見本）" if ja else "Our Paper Boat (sample)", "media": "sample.m4a", "lines": lines},
               open(os.path.join(HERE, "script.json"), "w"), indent=1)
     print("ok:", out)
 

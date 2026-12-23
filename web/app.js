@@ -1,11 +1,11 @@
-import { envelope, speechRegions, packRegions, buildLines, autoParts } from "./split.js";
+import { envelope, speechRegions, packRegions, buildLines, autoParts, plain } from "./split.js";
 
 const $ = (id) => document.getElementById(id);
 const PAD = 0.3;
 const SR = 16000;
 const isPhone = /iPhone|Android.+Mobile/.test(navigator.userAgent);
 
-const S = { file: null, key: "", pcm: null, env: null, lines: [], dur: 0 };
+const S = { file: null, key: "", pcm: null, env: null, lines: [], dur: 0, lang: "en" };
 const video = $("video");
 
 // ---------------------------------------------------------------- 1. ファイル
@@ -39,6 +39,7 @@ async function openFile(file) {
   const saved = JSON.parse(localStorage.getItem(S.key) || "null");
   if (saved && saved.lines && saved.lines.length) {
     S.lines = saved.lines;
+    if (saved.lang) setLang(saved.lang);
     status("前回の続きを読みこみました。文字にし直すときは「文字にする」を押してください。");
     showLines();
   } else {
@@ -66,10 +67,20 @@ document.querySelectorAll('input[name="model"]').forEach((r) => {
   r.addEventListener("change", () => localStorage.setItem("jibun:model", r.value));
 });
 
+const langOf = () => document.querySelector('input[name="lang"]:checked').value;
+function setLang(v) {
+  document.querySelectorAll('input[name="lang"]').forEach((r) => (r.checked = r.value === v));
+  S.lang = v;
+}
+setLang(localStorage.getItem("jibun:lang") || "en");
+document.querySelectorAll('input[name="lang"]').forEach((r) =>
+  r.addEventListener("change", () => { S.lang = r.value; localStorage.setItem("jibun:lang", r.value); }));
+
 let worker = null;
 $("run").addEventListener("click", () => {
   if (!S.pcm) return;
   const model = document.querySelector('input[name="model"]:checked').value;
+  const lang = langOf();
   const packs = packRegions(speechRegions(S.env)).map((p) => ({
     start: p.start,
     pcm: S.pcm.slice(Math.floor(p.start * SR), Math.min(S.pcm.length, Math.ceil(p.end * SR))),
@@ -89,7 +100,8 @@ $("run").addEventListener("click", () => {
       setBar(0.5 + 0.5 * m.done / m.total);
       status(`聞き取り中… ${m.done} / ${m.total}`);
     } else if (m.type === "done") {
-      S.lines = buildLines(m.words, S.env);
+      S.lines = buildLines(m.words, S.env, lang);
+      S.lang = lang;
       save(); showLines();
       $("run").disabled = false; setBar(1);
       status(`${S.lines.length} 個のセリフになりました。`);
@@ -98,13 +110,13 @@ $("run").addEventListener("click", () => {
       status("聞き取りでエラーが出ました: " + m.message);
     }
   };
-  worker.postMessage({ model, packs, lang: "en" }, packs.map((p) => p.pcm.buffer));
+  worker.postMessage({ model, packs, lang }, packs.map((p) => p.pcm.buffer));
 });
 
 function status(t) { $("status").textContent = t; }
 function setBar(f) { $("bar").firstElementChild.style.width = `${Math.round(f * 100)}%`; }
 function save() {
-  try { localStorage.setItem(S.key, JSON.stringify({ lines: S.lines })); }
+  try { localStorage.setItem(S.key, JSON.stringify({ lines: S.lines, lang: S.lang })); }
   catch { status("保存できませんでした（絵が大きすぎるかもしれません）。"); }
 }
 
@@ -126,7 +138,7 @@ function showLines() {
         ${i ? '<button data-a="merge" title="上の行とつなげる">⤒</button>' : ""}
         <button data-a="pic" class="only-mine" title="絵をつける">🖼</button>
       </span>`;
-    li.querySelector(".t").textContent = l.text;
+    li.querySelector(".t").textContent = l.text.replace(/\s*\/\s*/g, " ／ ");
     if (l.pic) li.querySelector(".pic").src = l.pic;
     li.addEventListener("click", (e) => {
       const a = e.target.closest("button")?.dataset.a;
@@ -144,18 +156,23 @@ function showLines() {
 
 function editLine(i) {
   const l = S.lines[i];
-  const t = prompt("セリフの文字を直してください", l.text);
+  const t = prompt("セリフの文字を直してください。\n区切って練習したいところに / を入れると、そこで分けます。", l.text);
   if (t == null || !t.trim()) return;
-  const toks = t.trim().split(/\s+/);
-  if (l.words && l.words.length === toks.length) toks.forEach((w, k) => (l.words[k].w = w));
-  else l.words = null; // 単語の数が変わったら、自動で前半/後半に分けない
+  const flat = plain(t.trim(), S.lang);
+  if (S.lang === "ja") {
+    if (!l.words || flat !== plain(l.text, "ja")) l.words = null; // 文字を変えたら自動の分け方は使わない
+  } else {
+    const toks = flat.split(/\s+/);
+    if (l.words && l.words.length === toks.length) toks.forEach((w, k) => (l.words[k].w = w));
+    else l.words = null; // 単語の数が変わったら、自動で前半/後半に分けない
+  }
   l.text = t.trim(); delete l.parts;
   save(); showLines();
 }
 
 function mergeUp(i) {
   const a = S.lines[i - 1], b = S.lines[i];
-  a.end = b.end; a.text = `${a.text} ${b.text}`;
+  a.end = b.end; a.text = S.lang === "ja" ? a.text + b.text : `${a.text} ${b.text}`;
   a.words = a.words && b.words ? a.words.concat(b.words) : null;
   a.mine = a.mine || b.mine; a.pic = a.pic || b.pic;
   S.lines.splice(i, 1);
@@ -234,14 +251,16 @@ function buildSteps() {
   const mine = S.lines.map((l, i) => (l.mine ? i : -1)).filter((i) => i >= 0);
   mine.forEach((i, k) => {
     const n = k + 1, l = S.lines[i], [s, e] = rg[i];
-    if (i > 0) out.push({ n, kind: "cue", s: rg[i - 1][0], e: rg[i - 1][1], text: S.lines[i - 1].text, pic: l.pic });
-    autoParts(l, S.env).forEach((p, j) => {
-      const ps = j === 0 ? s : p.start, pe = j === 0 ? p.end : e;
+    if (i > 0) out.push({ n, kind: "cue", s: rg[i - 1][0], e: rg[i - 1][1], text: plain(S.lines[i - 1].text, S.lang), pic: l.pic });
+    const parts = autoParts(l, S.env, S.lang);
+    parts.forEach((p, j) => {
+      const ps = j === 0 ? s : p.start, pe = j === parts.length - 1 ? e : p.end;
       out.push({ n, kind: "model", s: ps, e: pe, text: p.text, pic: l.pic });
       out.push({ n, kind: "you", d: waitTime(pe - ps), text: p.text, pic: l.pic });
     });
-    out.push({ n, kind: "model", s, e, text: l.text, pic: l.pic });
-    out.push({ n, kind: "you", d: waitTime(e - s), text: l.text, pic: l.pic });
+    const whole = plain(l.text, S.lang);
+    out.push({ n, kind: "model", s, e, text: whole, pic: l.pic });
+    out.push({ n, kind: "you", d: waitTime(e - s), text: whole, pic: l.pic });
   });
   return { out, total: mine.length };
 }
@@ -290,7 +309,7 @@ async function runPractice(from) {
       : await playRange(st.s, st.e, my);
     if (!ok) return;
   }
-  if (!my.cancel) { stage.className = "you"; $("sTag").textContent = "できた！"; $("sSay").textContent = "🎉"; }
+  if (!my.cancel) { stage.className = "you big"; $("sTag").textContent = "できた！"; $("sSay").textContent = "🎉"; }
 }
 
 async function runMuted(fromTime) {
@@ -306,13 +325,13 @@ async function runMuted(fromTime) {
     const k = i >= 0 ? mineIdx.indexOf(i) : -1;
     if (k >= 0) {
       video.muted = true;
-      paint("you", k + 1, mineIdx.length, S.lines[i].text, S.lines[i].pic);
+      paint("you", k + 1, mineIdx.length, plain(S.lines[i].text, S.lang), S.lines[i].pic);
     } else {
       video.muted = false;
-      paint("cue", "", 0, i >= 0 ? S.lines[i].text : "", null);
+      paint("cue", "", 0, i >= 0 ? plain(S.lines[i].text, S.lang) : "", null);
       $("sNum").textContent = "";
     }
-    if (video.ended) { stage.className = "you"; $("sTag").textContent = "できた！"; return; }
+    if (video.ended) { stage.className = "you big"; $("sTag").textContent = "できた！"; $("sSay").textContent = "🎉"; return; }
     requestAnimationFrame(tick);
   };
   tick();
