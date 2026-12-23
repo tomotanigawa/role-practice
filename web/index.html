@@ -65,6 +65,8 @@
     .go { grid-template-columns: 1fr; }
   }
   footer { color: var(--sub); font-size: 13px; text-align: center; margin-top: 30px; }
+  footer .by { font-size: 11px; opacity: .8; }
+  footer a { color: inherit; }
 
   /* 練習画面 */
   #stage { position: fixed; inset: 0; background: #fafafa; display: none; flex-direction: column; z-index: 10; transition: background .3s; }
@@ -134,7 +136,7 @@
     </div>
   </section>
 
-  <footer>じぶんのばん · サーバーなし・登録なし・無料</footer>
+  <footer>じぶんのばん · サーバーなし・登録なし・無料<br><small class="by">つくった人 <a href="https://storyfirst.jp/" target="_blank" rel="noopener">ストーリーファースト®</a></small></footer>
 </main>
 
 <div id="stage">

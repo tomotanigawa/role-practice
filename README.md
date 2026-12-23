@@ -12,6 +12,8 @@
 
 ## ブラウザ版「じぶんのばん」（おすすめ）
 
+**すぐ使う: https://tomotanigawa.github.io/role-practice/**
+
 `web/` フォルダは、ブラウザだけで動く版です。インストールも登録もいりません。
 
 1. 動画か録音をえらぶ
@@ -77,3 +79,7 @@ python3 role_practice.py build examples/sample/script.json --role Mia -o example
 
 `.gitignore` で、録音・動画・画像・台本（`*.json`）がリポジトリに入らないようにしています。
 子どもの声や名前は、コミットしたあとで消しても履歴に残ります。最初から入れないでください。
+
+## ライセンス
+
+MIT License。つくった人: [ストーリーファースト®](https://storyfirst.jp/)
