@@ -3,7 +3,7 @@
 **会話の動画から、自分のセリフだけを練習できる無料のアプリです。**
 ブラウザで開くだけで使えます。インストールも登録もいりません。
 
-**すぐ使う: https://tomotanigawa.github.io/role-practice/**
+**すぐ使う: https://storyfirst.jp/jibun**（https://tomotanigawa.github.io/role-practice/ に転送）
 
 画面は日本語と英語（My Turn）。端末の言語で自動で選ばれ、右上のボタンで切り替えられます。
 
