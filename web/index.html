@@ -64,6 +64,8 @@
     #lines li .acts { margin-left: auto; }
     .go { grid-template-columns: 1fr; }
   }
+  .uibar { display: flex; justify-content: flex-end; margin: -8px -6px -14px; }
+  .uibar button { font-size: 14px; border: 1px solid var(--line); background: #fff; }
   footer { color: var(--sub); font-size: 13px; text-align: center; margin-top: 30px; }
   footer .by { font-size: 11px; opacity: .8; }
   footer a { color: inherit; }
@@ -96,55 +98,55 @@
 </head>
 <body>
 <main>
-  <h1>じぶんの<span>ばん</span></h1>
-  <p class="lead">会話の動画から、<b>自分のセリフだけ</b>を取り出して練習します。英語の発表会や、劇・お遊戯会のセリフ練習に。</p>
+  <div class="uibar"><button class="ghost" id="uiLang"></button></div>
+  <h1 data-i18n="h1">じぶんの<span>ばん</span></h1>
+  <p class="lead" data-i18n="lead">会話の動画から、<b>自分のセリフだけ</b>を取り出して練習します。英語の発表会や、劇・お遊戯会のセリフ練習に。</p>
 
   <section class="card">
-    <div class="step"><b>1</b>動画か録音をえらぶ</div>
+    <div class="step"><b>1</b><span data-i18n="s1">動画か録音をえらぶ</span></div>
     <label class="drop" id="drop">
-      <strong>ここをタップ、またはファイルをドラッグ</strong>
-      mp4・mov・m4a・mp3 など
+      <span data-i18n="drop"><strong>ここをタップ、またはファイルをドラッグ</strong>mp4・mov・m4a・mp3 など</span>
       <input type="file" id="file" accept="video/*,audio/*" hidden>
     </label>
     <video id="video" playsinline controls></video>
-    <p class="note">🔒 動画はこの端末の中だけで処理します。どこにも送りません。</p>
+    <p class="note" data-i18n="privacy">🔒 動画はこの端末の中だけで処理します。どこにも送りません。</p>
   </section>
 
   <section class="card" id="sec2" hidden>
-    <div class="step"><b>2</b>セリフを文字にする</div>
+    <div class="step"><b>2</b><span data-i18n="s2">セリフを文字にする</span></div>
     <div class="row" style="margin-bottom:10px">
-      <span class="note" style="margin:0">ことば</span>
+      <span class="note" style="margin:0" data-i18n="langLabel">ことば</span>
       <div class="seg" role="radiogroup" aria-label="ことば">
-        <label><input type="radio" name="lang" value="en"><span>英語</span></label>
-        <label><input type="radio" name="lang" value="ja"><span>日本語</span></label>
+        <label><input type="radio" name="lang" value="en"><span data-i18n="en">英語</span></label>
+        <label><input type="radio" name="lang" value="ja"><span data-i18n="ja">日本語</span></label>
       </div>
     </div>
     <div class="row">
       <div class="seg" role="radiogroup" aria-label="聞き取りの細かさ">
-        <label><input type="radio" name="model" value="onnx-community/whisper-base_timestamped"><span>はやい <small>80MB</small></span></label>
-        <label><input type="radio" name="model" value="onnx-community/whisper-small_timestamped"><span>ていねい <small>260MB</small></span></label>
+        <label><input type="radio" name="model" value="onnx-community/whisper-base_timestamped"><span data-i18n="fast">はやい <small>80MB</small></span></label>
+        <label><input type="radio" name="model" value="onnx-community/whisper-small_timestamped"><span data-i18n="careful">ていねい <small>260MB</small></span></label>
       </div>
-      <button class="primary" id="run">文字にする</button>
+      <button class="primary" id="run" data-i18n="run">文字にする</button>
     </div>
     <div class="bar" id="bar"><i></i></div>
     <p class="note" id="status">はじめての時だけ、聞き取りのデータをダウンロードします（2回目からはすぐ）。</p>
   </section>
 
   <section class="card" id="sec3" hidden>
-    <div class="step"><b>3</b>自分のセリフをタップ</div>
-    <p class="note" style="margin-top:-6px">オレンジになったセリフが練習の対象です。▶で聞く、✎で文字を直す（/ を入れるとそこで分けて練習）、⤒で上の行とつなげる、🖼で絵をつけます（字が読めない子に。押した行は自分のセリフになります）。</p>
+    <div class="step"><b>3</b><span data-i18n="s3">自分のセリフをタップ</span></div>
+    <p class="note" style="margin-top:-6px" data-i18n="s3note">オレンジになったセリフが練習の対象です。▶で聞く、✎で文字を直す（/ を入れるとそこで分けて練習）、⤒で上の行とつなげる、🖼で絵をつけます（字が読めない子に。押した行は自分のセリフになります）。</p>
     <ul id="lines"></ul>
   </section>
 
   <section class="card" id="sec4" hidden>
-    <div class="step"><b>4</b>練習する</div>
+    <div class="step"><b>4</b><span data-i18n="s4">練習する</span></div>
     <div class="go">
-      <button class="a" id="goPractice">ひとつずつ<small>きいてね → おてほん → じぶんのばん</small></button>
-      <button class="b" id="goMuted">通しで<small>自分のところだけ音が消える</small></button>
+      <button class="a" id="goPractice" data-i18n="goA">ひとつずつ<small>きいてね → おてほん → じぶんのばん</small></button>
+      <button class="b" id="goMuted" data-i18n="goB">通しで<small>自分のところだけ音が消える</small></button>
     </div>
   </section>
 
-  <footer>じぶんのばん · サーバーなし・登録なし・無料<br><small class="by">つくった人 <a href="https://storyfirst.jp/" target="_blank" rel="noopener">ストーリーファースト®</a></small></footer>
+  <footer data-i18n="footer">じぶんのばん · サーバーなし・登録なし・無料<br><small class="by">つくった人 <a href="https://storyfirst.jp/" target="_blank" rel="noopener">ストーリーファースト®</a></small></footer>
 </main>
 
 <div id="stage">
@@ -153,10 +155,10 @@
   <div class="say" id="sSay"></div>
   <div class="wait"><i id="sWait"></i></div>
   <div class="ctl">
-    <button id="cPrev" aria-label="まえ">◀</button>
-    <button id="cAgain" aria-label="もう一回">↻</button>
-    <button id="cNext" aria-label="つぎ">▶</button>
-    <button id="cClose" aria-label="おわる">✕</button>
+    <button id="cPrev" data-i18n-label="prev" aria-label="まえ">◀</button>
+    <button id="cAgain" data-i18n-label="again" aria-label="もう一回">↻</button>
+    <button id="cNext" data-i18n-label="next" aria-label="つぎ">▶</button>
+    <button id="cClose" data-i18n-label="close" aria-label="おわる">✕</button>
   </div>
 </div>
 <input type="file" id="picFile" accept="image/*" hidden>

@@ -1,3 +1,4 @@
+import { t, applyStatic, setUI, UI } from "./i18n.js";
 import { envelope, speechRegions, packRegions, buildLines, autoParts, plain } from "./split.js";
 
 const $ = (id) => document.getElementById(id);
@@ -7,6 +8,15 @@ const isPhone = /iPhone|Android.+Mobile/.test(navigator.userAgent);
 
 const S = { file: null, key: "", pcm: null, env: null, lines: [], dur: 0, lang: "en" };
 const video = $("video");
+
+// ---------------------------------------------------------------- 画面のことば
+function applyUI() {
+  applyStatic();
+  $("uiLang").textContent = t("switchTo");
+  $("status").textContent = t(...lastStatus);
+  if (S.lines.length) showLines();
+}
+$("uiLang").addEventListener("click", () => { setUI(UI === "ja" ? "en" : "ja"); applyUI(); });
 
 // ---------------------------------------------------------------- 1. ファイル
 const drop = $("drop");
@@ -27,12 +37,12 @@ async function openFile(file) {
   S.dur = video.duration;
   S.hasVideo = video.videoWidth > 0;
   video.classList.toggle("audio", !S.hasVideo);
-  status("音を読みこんでいます…");
+  status("stReading");
   $("sec2").hidden = false;
   try {
     S.pcm = await decode16k(file);
   } catch (e) {
-    status("この形式の音を読みこめませんでした。mp4 か m4a で試してください。");
+    status("stBadFormat");
     return;
   }
   S.env = envelope(S.pcm, SR);
@@ -40,10 +50,10 @@ async function openFile(file) {
   if (saved && saved.lines && saved.lines.length) {
     S.lines = saved.lines;
     if (saved.lang) setLang(saved.lang);
-    status("前回の続きを読みこみました。文字にし直すときは「文字にする」を押してください。");
+    status("stResumed");
     showLines();
   } else {
-    status("はじめての時だけ、聞き取りのデータをダウンロードします（2回目からはすぐ）。");
+    status("stFirst");
   }
 }
 
@@ -85,39 +95,40 @@ $("run").addEventListener("click", () => {
     start: p.start,
     pcm: S.pcm.slice(Math.floor(p.start * SR), Math.min(S.pcm.length, Math.ceil(p.end * SR))),
   }));
-  if (!packs.length) { status("声が見つかりませんでした。"); return; }
+  if (!packs.length) { status("stNoVoice"); return; }
   worker = worker || new Worker("worker.js", { type: "module" });
   $("run").disabled = true;
   $("bar").style.display = "block";
   setBar(0);
-  status("聞き取りの準備をしています…");
+  status("stPrep");
   worker.onmessage = (e) => {
     const m = e.data;
     if (m.type === "download") {
       setBar(m.loaded / m.total * 0.5);
-      status(`聞き取りのデータをダウンロード中… ${Math.round(m.loaded / 1e6)} / ${Math.round(m.total / 1e6)} MB（はじめての時だけ）`);
+      status("stDl", Math.round(m.loaded / 1e6), Math.round(m.total / 1e6));
     } else if (m.type === "progress") {
       setBar(0.5 + 0.5 * m.done / m.total);
-      status(`聞き取り中… ${m.done} / ${m.total}`);
+      status("stRec", m.done, m.total);
     } else if (m.type === "done") {
       S.lines = buildLines(m.words, S.env, lang);
       S.lang = lang;
       save(); showLines();
       $("run").disabled = false; setBar(1);
-      status(`${S.lines.length} 個のセリフになりました。`);
+      status("stDone", S.lines.length);
     } else if (m.type === "error") {
       $("run").disabled = false;
-      status("聞き取りでエラーが出ました: " + m.message);
+      status("stErr", m.message);
     }
   };
   worker.postMessage({ model, packs, lang }, packs.map((p) => p.pcm.buffer));
 });
 
-function status(t) { $("status").textContent = t; }
+let lastStatus = ["stFirst"];
+function status(...a) { lastStatus = a; $("status").textContent = t(...a); }
 function setBar(f) { $("bar").firstElementChild.style.width = `${Math.round(f * 100)}%`; }
 function save() {
   try { localStorage.setItem(S.key, JSON.stringify({ lines: S.lines, lang: S.lang })); }
-  catch { status("保存できませんでした（絵が大きすぎるかもしれません）。"); }
+  catch { status("stSaveFail"); }
 }
 
 // ---------------------------------------------------------------- 3. セリフ一覧
@@ -130,13 +141,13 @@ function showLines() {
   S.lines.forEach((l, i) => {
     const li = document.createElement("li");
     li.className = l.mine ? "mine" : "";
-    li.innerHTML = `<span class="tm">${fmt(l.start)}</span><span class="who">じぶん</span>
+    li.innerHTML = `<span class="tm">${fmt(l.start)}</span><span class="who">${t("me")}</span>
       <span class="t"></span><img class="pic${l.pic ? " has" : ""}" alt="">
       <span class="acts">
-        <button data-a="play" title="聞く">▶</button>
-        <button data-a="edit" title="文字を直す">✎</button>
-        ${i ? '<button data-a="merge" title="上の行とつなげる">⤒</button>' : ""}
-        <button data-a="pic" class="only-mine" title="絵をつける">🖼</button>
+        <button data-a="play" title="${t("play")}">▶</button>
+        <button data-a="edit" title="${t("edit")}">✎</button>
+        ${i ? `<button data-a="merge" title="${t("merge")}">⤒</button>` : ""}
+        <button data-a="pic" class="only-mine" title="${t("pic")}">🖼</button>
       </span>`;
     li.querySelector(".t").textContent = l.text.replace(/\s*\/\s*/g, " ／ ");
     if (l.pic) li.querySelector(".pic").src = l.pic;
@@ -156,9 +167,9 @@ function showLines() {
 
 function editLine(i) {
   const l = S.lines[i];
-  const t = prompt("セリフの文字を直してください。\n区切って練習したいところに / を入れると、そこで分けます。", l.text);
-  if (t == null || !t.trim()) return;
-  const flat = plain(t.trim(), S.lang);
+  const tx = prompt(t("editPrompt"), l.text);
+  if (tx == null || !tx.trim()) return;
+  const flat = plain(tx.trim(), S.lang);
   if (S.lang === "ja") {
     if (!l.words || flat !== plain(l.text, "ja")) l.words = null; // 文字を変えたら自動の分け方は使わない
   } else {
@@ -166,7 +177,7 @@ function editLine(i) {
     if (l.words && l.words.length === toks.length) toks.forEach((w, k) => (l.words[k].w = w));
     else l.words = null; // 単語の数が変わったら、自動で前半/後半に分けない
   }
-  l.text = t.trim(); delete l.parts;
+  l.text = tx.trim(); delete l.parts;
   save(); showLines();
 }
 
@@ -265,10 +276,9 @@ function buildSteps() {
   return { out, total: mine.length };
 }
 
-const TAG = { cue: "きいてね", model: "おてほん", you: "じぶんの ばん！" };
 function paint(kind, n, total, text, pic) {
   stage.className = kind + (!pic && !S.hasVideo ? " big" : "");
-  $("sTag").textContent = TAG[kind];
+  $("sTag").textContent = t(kind);
   $("sNum").textContent = n;
   $("sCount").textContent = total ? `${n} / ${total}` : "";
   $("sSay").textContent = text || "";
@@ -310,7 +320,7 @@ async function runPractice(from) {
       : await playRange(st.s, st.e, my);
     if (!ok) return;
   }
-  if (!my.cancel) { stage.className = "you big"; $("sTag").textContent = "できた！"; $("sSay").textContent = "🎉"; }
+  if (!my.cancel) { stage.className = "you big"; $("sTag").textContent = t("done"); $("sSay").textContent = "🎉"; }
 }
 
 async function runMuted(fromTime) {
@@ -332,7 +342,7 @@ async function runMuted(fromTime) {
       paint("cue", "", 0, i >= 0 ? plain(S.lines[i].text, S.lang) : "", null);
       $("sNum").textContent = "";
     }
-    if (video.ended) { stage.className = "you big"; $("sTag").textContent = "できた！"; $("sSay").textContent = "🎉"; return; }
+    if (video.ended) { stage.className = "you big"; $("sTag").textContent = t("done"); $("sSay").textContent = "🎉"; return; }
     requestAnimationFrame(tick);
   };
   tick();
@@ -372,3 +382,5 @@ document.addEventListener("keydown", (e) => {
   if (e.key === "ArrowRight") $("cNext").click();
   if (e.key === "ArrowLeft") $("cPrev").click();
 });
+
+applyUI();
